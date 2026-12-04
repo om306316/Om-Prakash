@@ -198,6 +198,7 @@
     .shot-bar i:first-child { background: var(--cp-accent); }
     .shot-bar span { flex: 1; min-width: 0; margin-left: 10px; padding: 2px 10px; overflow: hidden; border-radius: 999px; background: var(--cp-bg); color: var(--cp-text-muted); font: 10px/1.5 Consolas, "Courier New", monospace; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
     .shot { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; }
+    .shot--crop { aspect-ratio: auto; }
     html[data-theme="dark"] .shot--light, html:not([data-theme="dark"]) .shot--dark { display: none; }
     .project-shot figcaption { color: var(--cp-text-muted); font-size: 12px; line-height: 1.5; }
     html[data-theme="dark"] .project-shot figcaption { color: var(--cp-text-soft); }
@@ -602,31 +603,32 @@
         <article class="project project--featured reveal" aria-labelledby="job-radar-title">
           <div class="project-body">
             <div class="project-kicker"><span class="project-number mono">01 / CAREERS</span><span class="project-badge mono">NEW</span></div>
-            <h3 id="job-radar-title">Data Engineer Job Radar</h3>
-            <p>A focused board for verified, full-time Data Engineering openings in India. It collects roles from official employer job listings, filters them for fit, and keeps the shortlist fresh every day.</p>
+            <h3 id="job-radar-title">Job Radar — Software Engineering</h3>
+            <p>A private board of verified, full-time, mid-level software engineering openings in India. Every day it checks the official careers sites of 240+ employers and sorts fresh roles into new-today, strong-fit, and aligned lists.</p>
             <ul class="project-features">
-              <li>Official employer listings only</li>
-              <li>India, full-time &amp; experience filters</li>
-              <li>Fit ranking with skill-gap scoring</li>
-              <li>Scheduled daily refresh</li>
+              <li>Official employer sources only</li>
+              <li>Fit labels from tech-stack overlap</li>
+              <li>Company, location &amp; posted-date filters</li>
+              <li>Application &amp; referral tracking</li>
+              <li>Daily GitHub Actions refresh</li>
               <li>Google sign-in for approved accounts</li>
             </ul>
             <div class="project-foot">
               <div class="tags"><span class="tag">Python</span><span class="tag">SQLite</span><span class="tag">React</span><span class="tag">TypeScript</span><span class="tag">Firebase</span><span class="tag">GitHub Actions</span></div>
               <p class="project-note">Listings open after sign-in with an approved Google account.</p>
               <div class="project-links">
-                <a class="project-link" href="https://data-engineer-job-radar.web.app/" target="_blank" rel="noopener noreferrer">Live app<span aria-hidden="true">↗</span><span class="sr-only"> for Data Engineer Job Radar (opens in a new tab)</span></a>
-                <a class="project-link project-link--code" href="https://github.com/om306316/job-board-data-engineer" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#github-glyph"></use></svg>GitHub<span aria-hidden="true">↗</span><span class="sr-only"> repository for Data Engineer Job Radar (opens in a new tab)</span></a>
+                <a class="project-link" href="https://opening-room-om306316.web.app/" target="_blank" rel="noopener noreferrer">Live app<span aria-hidden="true">↗</span><span class="sr-only"> for Job Radar, Software Engineering (opens in a new tab)</span></a>
+                <a class="project-link project-link--code" href="https://github.com/om306316/AI-Job-Hunting" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#github-glyph"></use></svg>GitHub<span aria-hidden="true">↗</span><span class="sr-only"> repository for Job Radar, Software Engineering (opens in a new tab)</span></a>
               </div>
             </div>
           </div>
           <figure class="project-art project-shot">
             <div class="shot-frame">
-              <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>data-engineer-job-radar.web.app</span></div>
-              <img class="shot shot--light" src="assets/projects/job-radar-light-960.webp" srcset="assets/projects/job-radar-light-960.webp 960w, assets/projects/job-radar-light-1920.webp 1920w" sizes="(max-width: 800px) calc(100vw - 90px), 580px" width="1920" height="1200" loading="lazy" decoding="async" alt="Data Engineer Job Radar's public sign-in screen with the headline “Data engineering roles, checked at the source.”, a Continue with Google button, and a note that only approved Google accounts get in.">
-              <img class="shot shot--dark" src="assets/projects/job-radar-dark-960.webp" srcset="assets/projects/job-radar-dark-960.webp 960w, assets/projects/job-radar-dark-1920.webp 1920w" sizes="(max-width: 800px) calc(100vw - 90px), 580px" width="1920" height="1200" loading="lazy" decoding="async" alt="Data Engineer Job Radar's public sign-in screen in dark mode with the headline “Data engineering roles, checked at the source.”, a Continue with Google button, and a note that only approved Google accounts get in.">
+              <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>opening-room-om306316.web.app</span></div>
+              <img class="shot shot--crop shot--light" src="assets/projects/job-radar-jobs-light.webp" width="910" height="602" loading="lazy" decoding="async" alt="Job Radar's Jobs page after sign-in, cropped to the “New openings for today” list: Software Engineer at PayPal in Bangalore, and Senior Platform Engineer and Senior Platform Engineer - Cloud Migration at Quantiphi in Bengaluru and Mumbai, each with its location, experience, and posted date.">
+              <img class="shot shot--crop shot--dark" src="assets/projects/job-radar-jobs-dark.webp" width="910" height="602" loading="lazy" decoding="async" alt="Job Radar's Jobs page in dark mode after sign-in, cropped to the “New openings for today” list: Software Engineer at PayPal in Bangalore, and Senior Platform Engineer and Senior Platform Engineer - Cloud Migration at Quantiphi in Bengaluru and Mumbai, each with its location, experience, and posted date.">
             </div>
-            <figcaption>Live site · public sign-in screen. Job listings appear only after sign-in with an approved Google account.</figcaption>
+            <figcaption>Live site · Jobs listings after sign-in, cropped to public vacancy details. Viewing requires an approved Google account.</figcaption>
           </figure>
         </article>
         <article class="project project--featured project--flip reveal" aria-labelledby="dsa-desk-title">
