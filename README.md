@@ -15,7 +15,7 @@ Visit [localhost:8000](http://127.0.0.1:8000/). Press `Ctrl+C` to stop the serve
 ## Explore the site
 
 - **Hero:** Drag or tap the falling skill tiles; their glossy highlight stays on the screen-facing top edge as they tumble. The sun/moon switch below the heading toggles between light and OLED-friendly near-black themes and remembers the choice on this browser. To preview a specific palette, append `?scoutTheme=light` or `?scoutTheme=dark` to the URL.
-- **Focus strip:** The band below the hero scrolls in a seamless loop. Hover over it or use its pause button to stop it.
+- **Focus strip:** The band below the hero scrolls in a seamless loop. Hovering over it with a mouse pauses it.
 - **Experience:** The Microsoft card starts in focus. Hover another card, tap it, or tab to its highlights to bring it into focus. On hover, the card lifts without resizing the text or shifting its neighbors. Reduced motion keeps it stationary.
 - **Projects:** Each card shows a screenshot of its live app and links to the app and its GitHub repository. The screenshots come in light and dark versions that follow the site theme. Job Radar listings require sign-in with an approved Google account, so its screenshot is the signed-in Jobs page cropped to public vacancy details: company, role, location, experience, and posted date. Account details, counts, hidden companies, and tracking buttons are left out. DSA desk shows its signed-out view. The DSA desk repository is private, so that link is marked as needing access.
 - **Resume:** Choose Resume in the navigation for a short career summary and a link to the full document on Google Drive. The document’s visibility is controlled by its Drive sharing settings.
