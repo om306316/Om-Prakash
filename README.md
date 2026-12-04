@@ -17,11 +17,12 @@ Visit [localhost:8000](http://127.0.0.1:8000/). Press `Ctrl+C` to stop the serve
 - **Hero:** Drag or tap the falling skill tiles; their glossy highlight stays on the screen-facing top edge as they tumble. The sun/moon switch below the heading toggles between light and OLED-friendly near-black themes and remembers the choice on this browser. To preview a specific palette, append `?scoutTheme=light` or `?scoutTheme=dark` to the URL.
 - **Focus strip:** The band below the hero scrolls in a seamless loop. Hover over it or use its pause button to stop it.
 - **Experience:** The Microsoft card starts in focus. Hover another card, tap it, or tab to its highlights to bring it into focus. On hover, the card lifts without resizing the text or shifting its neighbors. Reduced motion keeps it stationary.
-- **Projects:** Each card links to its live app and GitHub repository. Data Engineer Job Radar listings require sign-in with an approved Google account, and the DSA desk repository is private, so that link is marked as needing access.
+- **Projects:** Each card shows a screenshot of its live app and links to the app and its GitHub repository. The screenshots are signed-out views in light and dark versions that follow the site theme. Data Engineer Job Radar listings require sign-in with an approved Google account, so its screenshot shows the public sign-in screen. The DSA desk repository is private, so that link is marked as needing access.
 - **Resume:** Choose Resume in the navigation for a short career summary and a link to the full document on Google Drive. The document’s visibility is controlled by its Drive sharing settings.
 - **Contact:** Draw on the sketchboard with a mouse, touch, or arrow keys; drawings stay in the current page. The illustrated tabby follows the pointer, and the circular email link opens a mail draft.
+- **Signal map:** A fixed wallpaper of fine transit-style paths sits behind every section, with an occasional amber signal travelling along them. Paths near a mouse or pen brighten and bend, then settle. A tap starts a short local pulse without blocking scrolling or taps. The map fades under headings and body text, shows softly through the frosted cards, and never receives clicks. It pauses in background tabs, runs at a lower frame rate and resolution on phones, and becomes a still frame when reduced motion is requested.
 
-The navbar uses frosted acrylic in both themes. In dark mode, a translucent smoke tint lets scrolling content show through the blur while the links stay sharp. The navbar stays opaque when reduced transparency is requested or backdrop blur is unavailable. The site also respects the system's reduced-motion setting. Without JavaScript, the resume content, project descriptions, expandable highlights, and contact links remain available.
+Cards, experience entries, stats, skill tiles, tags, the focus strip, and the navbar use frosted glass in both themes: the background behind each surface is blurred and tinted while text, images, and controls stay sharp. In dark mode, a translucent smoke tint lets scrolling content show through the navbar blur. Every surface becomes opaque when reduced transparency is requested or the browser can't blur backdrops. The site also respects the system's reduced-motion setting. Without JavaScript, the resume content, project descriptions, expandable highlights, and contact links remain available.
 
 ## Edit the portfolio
 
@@ -29,6 +30,7 @@ The navbar uses frosted acrylic in both themes. In dark mode, a translucent smok
 | --- | --- |
 | [`index.html`](index.html) | Experience, projects, skills, contact links, theme colors, and interactions. Styles and scripts are inline. |
 | [`assets/portrait.jpg`](assets/portrait.jpg) | Om's photo, used in the hero and its blurred background. Replace it here or update `--portrait` in `index.html` to point to a different file. |
+| [`assets/projects/`](assets/projects/) | Project screenshots named `<project>-<light\|dark>-<1920\|960>.webp`. To refresh one, capture the signed-out live site at 1920×1200 in each theme, then save WebP copies at full width and at 960 px wide. Keep the file names so `index.html` picks them up. |
 
 Before publishing, confirm the LinkedIn link in the footer: the resume supplied the handle `om-prakash`, not a full URL. The site does not include a phone number or home address.
 
@@ -38,10 +40,10 @@ Before publishing, confirm the LinkedIn link in the footer: the resume supplied 
 2. In the repository, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**.
 3. Select that branch and **/(root)**, then **Save**. When deployment finishes, use **Visit site** on the Pages settings page.
 
-`.nojekyll` tells Pages to serve the files as written. Any other static host can serve the same files; keep `assets/` next to `index.html` so the portrait loads.
+`.nojekyll` tells Pages to serve the files as written. Any other static host can serve the same files; keep `assets/` next to `index.html` so the portrait and project screenshots load.
 
 ## Design references
 
-The original artwork and interactions draw inspiration from [Bruno Simon](https://bruno-simon.com/), [Adrian Hajdin's 3D developer portfolio](https://github.com/adrianhajdin/project_3D_developer_portfolio), and [Arjun R](https://arjunr.dev/).
+The original artwork and interactions draw inspiration from [Bruno Simon](https://bruno-simon.com/), [Adrian Hajdin's 3D developer portfolio](https://github.com/adrianhajdin/project_3D_developer_portfolio), and [Arjun R](https://arjunr.dev/). The live-wallpaper idea came from [Naboraj Sarkar's portfolio](https://naborajsarkar-me.vercel.app/); the signal map is original artwork and code.
 
 The employer icons are the site icons published by [Microsoft](https://www.microsoft.com/), [InsuranceDekho](https://www.insurancedekho.com/), and [Cadence PCB Resources](https://resources.pcb.cadence.com/). The footer and project links use [Bootstrap Icons](https://icons.getbootstrap.com/) under the [MIT license](assets/bootstrap-icons-LICENSE.txt). Every icon is served locally or inlined in `index.html`.

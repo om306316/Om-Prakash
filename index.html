@@ -189,12 +189,18 @@
     .project h3 { margin: 26px 0 10px; font-size: 27px; letter-spacing: -.04em; }
     .project p { max-width: 460px; color: var(--cp-text-muted); font-size: 14px; }
     .project .tags { margin-top: auto; }
-    .project-art { position: relative; height: 145px; margin: 18px 0 0; display: grid; place-items: center; overflow: hidden; border-radius: 10px; background-color: var(--cp-bg-elevated); background-image: linear-gradient(var(--cp-border) 1px, transparent 1px), linear-gradient(90deg, var(--cp-border) 1px, transparent 1px); background-size: 28px 28px; perspective: 600px; }
-    .project-panel { width: min(230px, 75%); height: 132px; padding: 15px; border: 1px solid var(--cp-accent); border-radius: 10px; background: var(--cp-surface); transform: translateY(var(--project-shift, 0px)) rotateX(18deg) rotateY(-24deg) rotateZ(6deg); box-shadow: 12px 12px 0 var(--cp-accent-soft); transition: transform .4s ease; }
-    .project:hover .project-panel { transform: translateY(calc(var(--project-shift, 0px) - 5px)) rotateX(8deg) rotateY(-12deg) rotateZ(2deg); }
-    .project-panel::before { content: ""; display: block; width: 24%; height: 4px; margin-bottom: 10px; background: var(--cp-accent); }
-    .panel-heading { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: var(--cp-text); font-size: 10px; font-weight: 700; }
-    .panel-heading span { color: var(--cp-accent); }
+    /* Real screenshots of each live site, framed like a browser window and matched to the current theme. */
+    .project-shot { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+    .shot-frame { overflow: hidden; border: 1px solid var(--glass-border); border-radius: 12px; background: var(--cp-surface); box-shadow: inset 0 1px 0 var(--glass-edge), 0 22px 44px -26px var(--glass-shade); transition: transform .45s cubic-bezier(.2,.7,.2,1), box-shadow .45s ease; }
+    .project:hover .shot-frame { transform: translateY(-3px); box-shadow: inset 0 1px 0 var(--glass-edge), 0 30px 54px -26px var(--glass-shade); }
+    .shot-bar { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-bottom: 1px solid var(--cp-border); background: var(--cp-surface-soft); }
+    .shot-bar i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--cp-border-strong); }
+    .shot-bar i:first-child { background: var(--cp-accent); }
+    .shot-bar span { flex: 1; min-width: 0; margin-left: 10px; padding: 2px 10px; overflow: hidden; border-radius: 999px; background: var(--cp-bg); color: var(--cp-text-muted); font: 10px/1.5 Consolas, "Courier New", monospace; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+    .shot { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; }
+    html[data-theme="dark"] .shot--light, html:not([data-theme="dark"]) .shot--dark { display: none; }
+    .project-shot figcaption { color: var(--cp-text-muted); font-size: 12px; line-height: 1.5; }
+    html[data-theme="dark"] .project-shot figcaption { color: var(--cp-text-soft); }
     .skills-layout { display: grid; grid-template-columns: 1fr 2fr; gap: 40px; }
     .skill-list { border-top: 1px solid var(--cp-border); }
     .skill-row { display: grid; grid-template-columns: 170px 1fr; gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--cp-border); }
@@ -234,25 +240,27 @@
     body { background-image: none; }
     header.wrap { width: min(1200px, calc(100% - 64px)); background: transparent; padding-top: 16px; pointer-events: none; }
     .nav { width: fit-content; max-width: 100%; min-height: 56px; margin: auto; padding: 6px; border: 1px solid var(--cp-border); border-radius: 999px; background: var(--cp-surface); pointer-events: auto; }
+    /* "not (prefers-reduced-transparency)" is false where the feature is unknown (Safari, Firefox), so glass is on wherever blur works and is switched off in a separate reduce block. */
     @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      @media not (prefers-reduced-transparency: reduce) {
-        header :is(.nav, .mobile-nav) {
-          background: linear-gradient(135deg, var(--cp-sheen), transparent 42%, var(--cp-accent-soft)), color-mix(in srgb, var(--cp-panel) 92%, transparent);
-          -webkit-backdrop-filter: blur(24px) saturate(160%);
-          backdrop-filter: blur(24px) saturate(160%);
-          border-color: color-mix(in srgb, var(--cp-porcelain) 36%, var(--cp-border));
-          box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cp-porcelain) 30%, transparent), 0 5px 18px color-mix(in srgb, var(--cp-ink) 14%, transparent);
-        }
-        html[data-theme="dark"] header :is(.nav, .mobile-nav) {
-          background: linear-gradient(120deg, var(--cp-sheen), transparent 70%), color-mix(in srgb, var(--cp-text) 24%, transparent);
-          -webkit-backdrop-filter: blur(14px) saturate(120%) brightness(.65);
-          backdrop-filter: blur(14px) saturate(120%) brightness(.65);
-          border-color: color-mix(in srgb, var(--cp-text) 22%, transparent);
-          box-shadow: inset 0 1px 0 var(--cp-sheen), 0 3px 12px color-mix(in srgb, var(--cp-bg) 22%, transparent);
-        }
-        html[data-theme="dark"] header :is(.nav-links, .mobile-nav) a:not(.nav-cta) { color: var(--cp-text); }
-        html[data-theme="dark"] header a[aria-current="location"] { text-decoration-color: var(--cp-accent); }
+      header :is(.nav, .mobile-nav) {
+        background: linear-gradient(135deg, var(--cp-sheen), transparent 42%, var(--cp-accent-soft)), color-mix(in srgb, var(--cp-panel) 92%, transparent);
+        -webkit-backdrop-filter: blur(24px) saturate(160%);
+        backdrop-filter: blur(24px) saturate(160%);
+        border-color: color-mix(in srgb, var(--cp-porcelain) 36%, var(--cp-border));
+        box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cp-porcelain) 30%, transparent), 0 5px 18px color-mix(in srgb, var(--cp-ink) 14%, transparent);
       }
+      html[data-theme="dark"] header :is(.nav, .mobile-nav) {
+        background: linear-gradient(120deg, var(--cp-sheen), transparent 70%), color-mix(in srgb, var(--cp-text) 24%, transparent);
+        -webkit-backdrop-filter: blur(14px) saturate(120%) brightness(.65);
+        backdrop-filter: blur(14px) saturate(120%) brightness(.65);
+        border-color: color-mix(in srgb, var(--cp-text) 22%, transparent);
+        box-shadow: inset 0 1px 0 var(--cp-sheen), 0 3px 12px color-mix(in srgb, var(--cp-bg) 22%, transparent);
+      }
+      html[data-theme="dark"] header :is(.nav-links, .mobile-nav) a:not(.nav-cta) { color: var(--cp-text); }
+      html[data-theme="dark"] header a[aria-current="location"] { text-decoration-color: var(--cp-accent); }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      header :is(.nav, .mobile-nav), html[data-theme="dark"] header :is(.nav, .mobile-nav) { background: var(--cp-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
     }
     .brand { padding: 0 10px 0 0; font-size: 0; }
     .brand-mark { border-radius: 50%; font-size: 12px; }
@@ -262,7 +270,7 @@
     .nav-links .nav-cta[aria-current="location"] { color: var(--cp-bg); }
     .nav-links .nav-cta[aria-current="location"]:hover { color: var(--cp-accent-fg); }
     /* Hero: name-first headline, portrait aura, ruler backdrop and a pile of physics tiles. */
-    .hero { position: relative; z-index: 0; isolation: isolate; overflow: hidden; overflow: clip; background: var(--cp-bg); display: flex; flex-direction: column; justify-content: center; min-height: max(720px, 100svh); margin-top: calc(-1 * var(--header-h, 88px)); padding: calc(var(--header-h, 88px) + 40px) 0 var(--pile-h); text-align: center; }
+    .hero { position: relative; z-index: 0; isolation: isolate; overflow: hidden; overflow: clip; background: transparent; display: flex; flex-direction: column; justify-content: center; min-height: max(720px, 100svh); margin-top: calc(-1 * var(--header-h, 88px)); padding: calc(var(--header-h, 88px) + 40px) 0 var(--pile-h); text-align: center; }
     .hero-bg { position: absolute; z-index: -1; inset: 0; pointer-events: none; }
     .hero-grid { position: absolute; inset: 0; background-image: linear-gradient(var(--cp-border) 1px, transparent 1px), linear-gradient(90deg, var(--cp-border) 1px, transparent 1px); background-size: 56px 56px; background-position: center top; opacity: .7; -webkit-mask-image: radial-gradient(ellipse 72% 62% at 50% 42%, black 18%, transparent 78%); mask-image: radial-gradient(ellipse 72% 62% at 50% 42%, black 18%, transparent 78%); }
     .hero-aura { --aura: min(760px, 94vw); position: absolute; left: calc(50% - var(--aura) / 2); top: calc(46% - var(--aura) / 2); width: var(--aura); height: var(--aura); transition: transform 1.1s cubic-bezier(.2,.7,.2,1); will-change: transform; }
@@ -272,7 +280,7 @@
     html[data-theme="dark"] .hero-bg { background:
       radial-gradient(1px 1px at 18% 28%, var(--cp-text-muted) 75%, transparent) 0 0 / 233px 193px,
       radial-gradient(1px 1px at 71% 64%, var(--cp-border-strong) 75%, transparent) 0 0 / 181px 227px,
-      radial-gradient(ellipse at 50% 38%, var(--cp-moonlight), var(--cp-bg) 68%); }
+      radial-gradient(ellipse at 50% 38%, var(--cp-moonlight), transparent 68%); }
     html[data-theme="dark"] .hero-aura::before { opacity: .12; }
     html[data-theme="dark"] .hero-aura::after { opacity: .1; }
     @keyframes aura-breathe { from { transform: scale(.92) rotate(-8deg); } to { transform: scale(1.08) rotate(8deg); } }
@@ -308,7 +316,7 @@
     .tiles-live .tile-hint { display: block; }
     .tiles { position: absolute; z-index: 1; left: 0; right: 0; bottom: 28px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 8px; margin: 0; padding: 0 56px; list-style: none; pointer-events: none; }
     /* --lx/--ly are the screen's "down" direction in the tile's rotated frame, so light always comes from the top of the screen. */
-    .tile { --tile-bg: var(--cp-surface); --tile-fg: var(--cp-text); --tile-icon: var(--cp-accent); --tile-shade: var(--cp-ink); --tilt: 0deg; --lx: 0; --ly: 1; position: relative; isolation: isolate; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 10px; height: 48px; padding: 0 22px; border: 1px solid color-mix(in srgb, var(--tile-fg) 16%, transparent); border-radius: 999px; background: var(--tile-bg); color: var(--tile-fg); box-shadow: inset calc(var(--lx) * 2px) calc(var(--ly) * 2px) 1px -.5px color-mix(in srgb, var(--cp-porcelain) 78%, transparent), inset calc(var(--lx) * -5px) calc(var(--ly) * -5px) 8px -3px color-mix(in srgb, var(--tile-shade) 24%, transparent), calc(var(--lx) * 7px) calc(var(--ly) * 7px) 14px -6px color-mix(in srgb, var(--tile-shade) 48%, transparent), 0 0 0 .5px color-mix(in srgb, var(--tile-shade) 10%, transparent); font-size: 13px; font-weight: 800; line-height: 1; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; user-select: none; -webkit-user-select: none; pointer-events: auto; }
+    .tile { --tile-bg: var(--cp-surface); --tile-fg: var(--cp-text); --tile-icon: var(--cp-accent); --tile-shade: var(--cp-ink); --tilt: 0deg; --lx: 0; --ly: 1; position: relative; isolation: isolate; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 10px; height: 48px; padding: 0 22px; border: 1px solid color-mix(in srgb, var(--tile-fg) 16%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--tile-bg) var(--tile-glass, 100%), transparent); -webkit-backdrop-filter: var(--glass-filter-sm); backdrop-filter: var(--glass-filter-sm); color: var(--tile-fg); box-shadow: inset calc(var(--lx) * 2px) calc(var(--ly) * 2px) 1px -.5px color-mix(in srgb, var(--cp-porcelain) 78%, transparent), inset calc(var(--lx) * -5px) calc(var(--ly) * -5px) 8px -3px color-mix(in srgb, var(--tile-shade) 24%, transparent), calc(var(--lx) * 7px) calc(var(--ly) * 7px) 14px -6px color-mix(in srgb, var(--tile-shade) 48%, transparent), 0 0 0 .5px color-mix(in srgb, var(--tile-shade) 10%, transparent); font-size: 13px; font-weight: 800; line-height: 1; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; user-select: none; -webkit-user-select: none; pointer-events: auto; }
     .tile::before { content: ""; position: absolute; z-index: -1; inset: 1px; border-radius: inherit; background: linear-gradient(calc(180deg - var(--tilt)), color-mix(in srgb, var(--cp-porcelain) 34%, transparent), color-mix(in srgb, var(--cp-porcelain) 7%, transparent) 40%, transparent 58%, color-mix(in srgb, var(--tile-shade) 7%, transparent)); pointer-events: none; }
     html[data-theme="dark"] .tile { --tile-shade: color-mix(in srgb, var(--cp-bg) 55%, black); }
     .tile:nth-child(3n) { transform: rotate(-5deg); --tilt: -5deg; --lx: -.087; --ly: .996; }
@@ -341,15 +349,13 @@
     .project, .project:nth-child(2), .js-motion .project.reveal.visible, .js-motion .project.reveal.visible:nth-child(2) { min-height: 430px; transform: none; }
     .project::before { display: none; }
     .project:hover, .js-motion .project.reveal.visible:hover, .js-motion .project.reveal.visible:nth-child(2):hover { transform: translateY(-8px); }
-    .project-art { height: 190px; }
-    /* Newest project: a full-width card with copy beside an animated roadmap preview. */
+    /* Featured projects: a full-width card with copy beside a live-site screenshot. */
     .project--featured { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 36px; align-items: stretch; }
     .project-body { display: flex; flex-direction: column; }
     .project-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .project-badge { padding: 3px 9px; border-radius: 999px; background: var(--cp-accent); color: var(--cp-accent-fg); font-size: 9px; font-weight: 700; letter-spacing: .14em; }
     .project--featured h3 { margin-top: 18px; }
-    .project--featured .project-art { height: auto; min-height: 270px; margin: 0; }
-    .project--featured .project-panel { width: min(330px, 84%); height: auto; padding: 18px; }
+    .project--featured .project-art { align-self: center; }
     .project-features { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin: 2px 0 26px; padding: 0; list-style: none; color: var(--cp-text-muted); font-size: 13px; line-height: 1.45; }
     html[data-theme="dark"] .project-features { color: var(--cp-text-soft); }
     .project-features li { display: flex; gap: 8px; }
@@ -372,29 +378,6 @@
     .project .project-note { margin: -6px 0 0; font-size: 12px; }
     .project--flip { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
     .project--flip .project-art { order: -1; }
-    .dsa-row { display: grid; grid-template-columns: 64px 1fr 30px; align-items: center; gap: 10px; margin-top: 10px; color: var(--cp-text-muted); font-size: 10px; }
-    .dsa-row b { color: var(--cp-text); }
-    .dsa-row i { position: relative; height: 7px; overflow: hidden; border: 1px solid var(--cp-accent); border-radius: 999px; background: var(--cp-accent-soft); }
-    .dsa-row i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--cp-accent); transform: scaleX(var(--p)); transform-origin: left; }
-    .js-motion .project.reveal:not(.visible) .dsa-row i::after { transform: scaleX(0); }
-    .js-motion .project.reveal.visible .dsa-row i::after { transition: transform 1.1s cubic-bezier(.2,.7,.2,1) .35s; }
-    .dsa-due { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 8px 10px; border: 1px dashed var(--cp-accent); border-radius: 8px; color: var(--cp-text-muted); font-size: 9px; }
-    .dsa-due b { color: var(--cp-accent); }
-    .radar-body { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 16px; }
-    .radar { position: relative; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--cp-accent); border-radius: 50%; background:
-      radial-gradient(circle, transparent 0 31%, var(--cp-border-strong) 32% 33%, transparent 34% 64%, var(--cp-border-strong) 65% 66%, transparent 67%),
-      linear-gradient(var(--cp-border-strong), var(--cp-border-strong)) center / 1px 100% no-repeat,
-      linear-gradient(var(--cp-border-strong), var(--cp-border-strong)) center / 100% 1px no-repeat,
-      var(--cp-accent-soft); }
-    .radar-sweep { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent 0 280deg, color-mix(in srgb, var(--cp-accent) 45%, transparent) 356deg, var(--cp-accent) 359deg 360deg); animation: radar-spin 3.6s linear infinite; }
-    .radar b { position: absolute; left: var(--x); top: var(--y); width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--cp-accent); }
-    .radar b::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--cp-accent); border-radius: 50%; animation: radar-ping 2.4s ease-out var(--d, 0s) infinite; }
-    .radar-sources { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; color: var(--cp-text-muted); font-size: 10px; }
-    .radar-sources li { display: flex; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 1px dashed var(--cp-border); }
-    .radar-sources b { color: var(--cp-text); }
-    .radar-sources span { color: var(--cp-accent); }
-    @keyframes radar-spin { to { transform: rotate(360deg); } }
-    @keyframes radar-ping { from { transform: scale(1); opacity: .9; } to { transform: scale(3.4); opacity: 0; } }
     .js-motion .project.reveal.visible:nth-child(2) { transition-delay: .12s; }
     .contact h2 { max-width: 1000px; font-size: clamp(54px, 8vw, 106px); font-weight: 800; text-transform: uppercase; }
     .contact { position: relative; }
@@ -410,6 +393,43 @@
     .contact-orbit-arrow { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--cp-accent); color: var(--cp-accent-fg); font-size: 26px; transition: transform .3s ease, background .3s ease; }
     .contact-orbit:hover .contact-orbit-arrow { transform: rotate(45deg); background: var(--cp-accent-hover); }
     @keyframes orbit { to { transform: rotate(360deg); } }
+    /* Frosted glass. Surfaces stay solid by default and turn translucent only where backdrop blur works and reduced transparency isn't requested. */
+    :root {
+      --glass-fill: var(--cp-surface);
+      --glass-tag: var(--cp-surface);
+      --glass-band: var(--cp-bg-elevated);
+      --glass-filter: none;
+      --glass-filter-sm: none;
+      --glass-sheen: linear-gradient(180deg, color-mix(in srgb, var(--cp-porcelain) 50%, transparent), transparent 34%);
+      --glass-edge: color-mix(in srgb, var(--cp-porcelain) 92%, transparent);
+      --glass-border: var(--cp-border);
+      --glass-shade: color-mix(in srgb, var(--cp-ink) 30%, transparent);
+      --section-fill: color-mix(in srgb, var(--cp-bg-elevated) 52%, transparent);
+    }
+    html[data-theme="dark"] {
+      --glass-sheen: linear-gradient(180deg, color-mix(in srgb, var(--cp-text) 7%, transparent), transparent 38%);
+      --glass-edge: color-mix(in srgb, var(--cp-text) 14%, transparent);
+      --glass-shade: color-mix(in srgb, var(--cp-bg) 90%, transparent);
+    }
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      :root { --glass-fill: color-mix(in srgb, var(--cp-surface) 58%, transparent); --glass-tag: color-mix(in srgb, var(--cp-surface) 50%, transparent); --glass-band: color-mix(in srgb, var(--cp-bg-elevated) 50%, transparent); --glass-filter: blur(16px) saturate(150%); --glass-filter-sm: blur(10px) saturate(140%); }
+      html[data-theme="dark"] { --glass-fill: color-mix(in srgb, var(--cp-surface-soft) 55%, transparent); --glass-tag: color-mix(in srgb, var(--cp-surface-soft) 45%, transparent); --glass-band: color-mix(in srgb, var(--cp-surface) 45%, transparent); --glass-filter: blur(16px) saturate(140%); }
+      .tile { --tile-glass: 60%; }
+      .tile--soft { --tile-glass: 68%; }
+      .tile--ink, .tile--amber { --tile-glass: 88%; }
+      .tile--accent, .tile--green { --tile-glass: 92%; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      :root, html[data-theme="dark"] { --glass-fill: var(--cp-surface); --glass-tag: var(--cp-surface); --glass-band: var(--cp-bg-elevated); --glass-filter: none; --glass-filter-sm: none; --section-fill: var(--cp-bg-elevated); }
+      .tiles .tile { --tile-glass: 100%; }
+    }
+    .stat, .stat + .stat, .role, .project, .resume-card, .sketch-board { background: var(--glass-sheen), var(--glass-fill); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); box-shadow: inset 0 1px 0 var(--glass-edge), 0 18px 42px -30px var(--glass-shade); }
+    .tag { background: var(--glass-tag); }
+    .alt { background: var(--section-fill); }
+    .ticker { background: var(--glass-band); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); box-shadow: inset 0 1px 0 var(--glass-edge); }
+    /* Signal map: a fixed, decorative canvas behind every section. It never takes pointer events. */
+    .signal-map { position: fixed; z-index: -1; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; }
+    @media print { .signal-map { display: none; } }
     @media (max-width: 800px) {
       .wrap { width: min(100% - 40px, 1200px); }
       header.wrap { width: calc(100% - 40px); }
@@ -431,7 +451,7 @@
       .timeline { grid-template-columns: 1fr; }
       .role, .role:nth-child(2), .role:nth-child(3) { min-height: 0; margin-top: 0; padding: 26px; }
       .project--featured { display: flex; gap: 0; }
-      .project--featured .project-art { order: -1; min-height: 220px; margin-bottom: 20px; }
+      .project--featured .project-art { order: -1; margin-bottom: 22px; }
       .project-features { grid-template-columns: 1fr; }
       .contact { padding: 90px 0; }
       section { scroll-margin-top: 125px; }
@@ -460,7 +480,6 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation: none !important; transition: none !important; }
-      .project-panel, .project:hover .project-panel { transform: rotateX(18deg) rotateY(-24deg) rotateZ(6deg); }
       .js-motion .reveal { opacity: 1; transform: none; }
       .js-motion .project.reveal.visible, .js-motion .project.reveal.visible:nth-child(2) { transform: none; }
       .hero-intro, .hero-aura { transform: none !important; opacity: 1; }
@@ -485,6 +504,7 @@
     <symbol id="pause-glyph" viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zm5 0h3v11H9z"/></symbol>
     <symbol id="play-glyph" viewBox="0 0 16 16"><path d="M4.5 2.2v11.6L13.5 8z"/></symbol>
   </defs></svg>
+  <canvas class="signal-map" aria-hidden="true"></canvas>
   <a class="skip" href="#main">Skip to content</a>
   <div class="scroll-progress" aria-hidden="true"></div>
   <header class="wrap">
@@ -600,7 +620,14 @@
               </div>
             </div>
           </div>
-          <div class="project-art" aria-hidden="true"><div class="project-panel radar-panel"><div class="panel-heading">DATA ENGINEER · INDIA <span>FULL-TIME ↗</span></div><div class="radar-body"><div class="radar"><i class="radar-sweep"></i><b style="--x: 30%; --y: 34%"></b><b style="--x: 68%; --y: 56%; --d: .8s"></b><b style="--x: 42%; --y: 74%; --d: 1.6s"></b></div><ul class="radar-sources"><li><b>Greenhouse</b><span>✓</span></li><li><b>Lever</b><span>✓</span></li><li><b>SmartRecruiters</b><span>✓</span></li></ul></div><div class="dsa-due"><span>↻ Daily refresh</span><b>09:00 IST</b></div></div></div>
+          <figure class="project-art project-shot">
+            <div class="shot-frame">
+              <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>data-engineer-job-radar.web.app</span></div>
+              <img class="shot shot--light" src="assets/projects/job-radar-light-960.webp" srcset="assets/projects/job-radar-light-960.webp 960w, assets/projects/job-radar-light-1920.webp 1920w" sizes="(max-width: 800px) calc(100vw - 90px), 580px" width="1920" height="1200" loading="lazy" decoding="async" alt="Data Engineer Job Radar's public sign-in screen with the headline “Data engineering roles, checked at the source.”, a Continue with Google button, and a note that only approved Google accounts get in.">
+              <img class="shot shot--dark" src="assets/projects/job-radar-dark-960.webp" srcset="assets/projects/job-radar-dark-960.webp 960w, assets/projects/job-radar-dark-1920.webp 1920w" sizes="(max-width: 800px) calc(100vw - 90px), 580px" width="1920" height="1200" loading="lazy" decoding="async" alt="Data Engineer Job Radar's public sign-in screen in dark mode with the headline “Data engineering roles, checked at the source.”, a Continue with Google button, and a note that only approved Google accounts get in.">
+            </div>
+            <figcaption>Live site · public sign-in screen. Job listings appear only after sign-in with an approved Google account.</figcaption>
+          </figure>
         </article>
         <article class="project project--featured project--flip reveal" aria-labelledby="dsa-desk-title">
           <div class="project-body">
@@ -622,7 +649,14 @@
               </div>
             </div>
           </div>
-          <div class="project-art" aria-hidden="true"><div class="project-panel dsa-panel"><div class="panel-heading">YOUR ROADMAP <span>21 TOPICS ↗</span></div><div class="dsa-row"><b>Arrays</b><i style="--p: .62"></i><span>62%</span></div><div class="dsa-row"><b>Graphs</b><i style="--p: .48"></i><span>48%</span></div><div class="dsa-row"><b>DP</b><i style="--p: .31"></i><span>31%</span></div><div class="dsa-due"><span>↻ Due for revision</span><b>Today</b></div></div></div>
+          <figure class="project-art project-shot">
+            <div class="shot-frame">
+              <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>web-app-1e216.web.app</span></div>
+              <img class="shot shot--light" src="assets/projects/dsa-desk-light-960.webp" srcset="assets/projects/dsa-desk-light-960.webp 960w, assets/projects/dsa-desk-light-1920.webp 1920w" sizes="(max-width: 800px) calc(100vw - 90px), 580px" width="1920" height="1200" loading="lazy" decoding="async" alt="DSA desk's live app while signed out: a roadmap of topics such as Arrays and Recursion on the left, counters for 330 problems and lessons, search and difficulty filters, and the All questions table starting with Two sum.">
+              <img class="shot shot--dark" src="assets/projects/dsa-desk-dark-960.webp" srcset="assets/projects/dsa-desk-dark-960.webp 960w, assets/projects/dsa-desk-dark-1920.webp 1920w" sizes="(max-width: 800px) calc(100vw - 90px), 580px" width="1920" height="1200" loading="lazy" decoding="async" alt="DSA desk's live app in dark mode while signed out: a roadmap of topics such as Arrays and Recursion on the left, counters for 330 problems and lessons, search and difficulty filters, and the All questions table.">
+            </div>
+            <figcaption>Live site · signed-out view with fresh, empty progress. Sign in with Google to sync across devices.</figcaption>
+          </figure>
         </article>
       </div>
     </section>
@@ -718,7 +752,6 @@
     const progress = document.querySelector(".scroll-progress");
     const navigationSections = [...document.querySelectorAll("#about, #experience, #projects, #skills, #resume, #contact")];
     const sectionLinks = [...document.querySelectorAll('.nav-links a[href^="#"], .mobile-nav a[href^="#"]')];
-    const projectArt = [...document.querySelectorAll(".project-art")];
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const ticker = document.querySelector(".ticker");
     const tickerGroup = ticker.querySelector(".ticker-group");
@@ -808,11 +841,6 @@
       sectionLinks.forEach((link) => {
         if (active && link.getAttribute("href") === active) link.setAttribute("aria-current", "location");
         else link.removeAttribute("aria-current");
-      });
-      projectArt.forEach((panel) => {
-        const bounds = panel.getBoundingClientRect();
-        const shift = reduceMotion.matches ? 0 : Math.max(-1, Math.min(1, (bounds.top + bounds.height / 2 - window.innerHeight / 2) / window.innerHeight)) * 20;
-        panel.style.setProperty("--project-shift", `${shift}px`);
       });
       scrollPending = false;
     };
@@ -1338,6 +1366,499 @@
       else window.addEventListener("resize", drawSketch);
       drawSketch();
     }
+    // Signal map: an original transit-style network on a fixed canvas behind the page. The layout is seeded so it stays
+    // stable across reloads, motion stays quiet under text, hidden tabs pause, and reduced motion gets one still frame.
+    const initSignalMap = () => {
+      const canvas = document.querySelector(".signal-map");
+      const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+      if (!ctx) return;
+      const root = document.documentElement;
+      const coarse = matchMedia("(pointer: coarse)");
+      const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+      const BAND = 640, REACH = 150;
+      const quietSelector = ".hero-greeting, .hero-name, .hero-role, .hero-copy, .actions, .section-head, .about-grid, .skill-list, .education, .contact .eyebrow, .contact h2, .contact p, .footer";
+      const rounded = typeof ctx.roundRect === "function";
+      const out = { x: 0, y: 0 };
+      const pointer = { x: 0, y: 0, tx: 0, ty: 0, energy: 0, seen: false };
+      let width = 0, height = 0, dpr = 1, grid = 56, compact = false, parallax = .1, offset = 0;
+      let bands = new Map(), onScreen = [], quiet = [], quietShift = 0, heroHeight = 1;
+      let signals = [], pings = [], pulses = [], palette;
+      let frame = 0, last = 0, nextSignal = 0, stillQueued = false;
+      const seeded = (seed) => () => {
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const rgba = ([r, g, b], a) => `rgba(${r}, ${g}, ${b}, ${a})`;
+      const readPalette = () => {
+        const styles = getComputedStyle(root);
+        const read = (name) => {
+          const hex = styles.getPropertyValue(name).trim().replace("#", "");
+          const value = parseInt(hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex.slice(0, 6), 16);
+          return Number.isNaN(value) ? [128, 128, 128] : [value >> 16 & 255, value >> 8 & 255, value & 255];
+        };
+        const dark = root.dataset.theme === "dark";
+        const bg = read("--cp-bg"), accent = read("--cp-accent"), neutral = read(dark ? "--cp-border-strong" : "--cp-ink");
+        palette = {
+          line: rgba(neutral, dark ? .8 : .17),
+          station: rgba(neutral, dark ? 1 : .32),
+          copper: rgba(accent, dark ? .38 : .3),
+          bgFill: rgba(bg, 1),
+          hush: rgba(bg, .2),
+          glow: read(dark ? "--cp-warning" : "--cp-accent"),
+          hot: accent,
+          blend: dark ? "lighter" : "source-over"
+        };
+      };
+      const heroShift = (scroll) => reduceMotion.matches ? 0 : -70 * Math.min(1, Math.max(0, scroll / (heroHeight * .75)));
+      const pointAt = (route, s) => {
+        const { pts, cum } = route;
+        let lo = 0, hi = cum.length - 1;
+        if (s <= 0 || hi === 0) { out.x = pts[0]; out.y = pts[1]; return out; }
+        if (s >= cum[hi]) { out.x = pts[hi * 2]; out.y = pts[hi * 2 + 1]; return out; }
+        while (hi - lo > 1) {
+          const mid = (lo + hi) >> 1;
+          if (cum[mid] < s) lo = mid; else hi = mid;
+        }
+        const t = (s - cum[lo]) / ((cum[hi] - cum[lo]) || 1);
+        out.x = pts[lo * 2] + (pts[hi * 2] - pts[lo * 2]) * t;
+        out.y = pts[lo * 2 + 1] + (pts[hi * 2 + 1] - pts[lo * 2 + 1]) * t;
+        return out;
+      };
+      // World point to screen point, bent briefly away from a moving pointer.
+      const project = (x, y) => {
+        y -= offset;
+        if (pointer.energy > .02) {
+          const dx = x - pointer.x, dy = y - pointer.y, d2 = dx * dx + dy * dy;
+          if (d2 < REACH * REACH && d2 > .01) {
+            const d = Math.sqrt(d2), f = 1 - d / REACH, push = f * f * 14 * pointer.energy;
+            x += dx / d * push;
+            y += dy / d * push;
+          }
+        }
+        out.x = x;
+        out.y = y;
+        return out;
+      };
+      const buildRoute = (points, random, copper) => {
+        const pts = [], cum = [], stations = [];
+        let length = 0, lx = points[0][0], ly = points[0][1];
+        const add = (x, y) => {
+          if (pts.length) length += Math.hypot(x - lx, y - ly);
+          pts.push(x, y);
+          cum.push(length);
+          lx = x;
+          ly = y;
+        };
+        const line = (x0, y0, x1, y1) => {
+          const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 8));
+          for (let k = 1; k <= steps; k++) add(x0 + (x1 - x0) * k / steps, y0 + (y1 - y0) * k / steps);
+        };
+        const corners = points.map(([x, y], i) => {
+          if (i === 0 || i === points.length - 1) return null;
+          const [px, py] = points[i - 1], [nx, ny] = points[i + 1];
+          const before = Math.hypot(x - px, y - py), after = Math.hypot(nx - x, ny - y);
+          const r = Math.min(grid * .3, before / 2, after / 2);
+          return { x, y, ax: x + (px - x) / before * r, ay: y + (py - y) / before * r, bx: x + (nx - x) / after * r, by: y + (ny - y) / after * r };
+        });
+        add(points[0][0], points[0][1]);
+        let cx = points[0][0], cy = points[0][1];
+        for (let i = 1; i < points.length; i++) {
+          const corner = corners[i];
+          const ex = corner ? corner.ax : points[i][0], ey = corner ? corner.ay : points[i][1];
+          const run = Math.hypot(ex - cx, ey - cy), runStart = length;
+          line(cx, cy, ex, ey);
+          if (run > grid * 3.5 && random() < .5) stations.push({ s: runStart + run / 2 });
+          if (corner) {
+            for (let k = 1; k <= 6; k++) {
+              const t = k / 6, u = 1 - t;
+              add(u * u * corner.ax + 2 * u * t * corner.x + t * t * corner.bx, u * u * corner.ay + 2 * u * t * corner.y + t * t * corner.by);
+              if (k === 3 && random() < .4) stations.push({ s: length });
+            }
+            cx = corner.bx;
+            cy = corner.by;
+          } else {
+            cx = ex;
+            cy = ey;
+          }
+        }
+        const end = points[points.length - 1][0];
+        if (end > grid * .5 && end < width - grid * .5) stations.push({ s: length, terminal: true });
+        const route = { pts, cum, length, copper, stations, minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+        for (let i = 0; i < pts.length; i += 2) {
+          route.minX = Math.min(route.minX, pts[i]);
+          route.maxX = Math.max(route.maxX, pts[i]);
+          route.minY = Math.min(route.minY, pts[i + 1]);
+          route.maxY = Math.max(route.maxY, pts[i + 1]);
+        }
+        stations.forEach((station) => {
+          pointAt(route, station.s);
+          station.x = out.x;
+          station.y = out.y;
+        });
+        return route;
+      };
+      // Each 640px band of the world is seeded by its index and the viewport width, so scrolling only adds bands.
+      const buildBand = (index) => {
+        const random = seeded((index + 1000) * 7919 + Math.round(width) * 131);
+        const pick = (lo, hi) => lo + Math.floor(random() * (hi - lo + 1));
+        const count = Math.max(2, Math.min(5, Math.round(width * BAND / 220000)));
+        const routes = [];
+        for (let n = 0; n < count; n++) {
+          const fromLeft = random() < .5;
+          let x = fromLeft ? -grid : (Math.ceil(width / grid) + 1) * grid;
+          let y = Math.round((index * BAND + random() * BAND) / grid) * grid;
+          let dir = fromLeft ? 0 : 4;
+          const points = [[x, y]];
+          const step = (cells) => {
+            x += DIRS[dir][0] * grid * cells;
+            y += DIRS[dir][1] * grid * cells;
+            points.push([x, y]);
+          };
+          const turn = random() < .5 ? 1 : 7;
+          if (random() < .3) {
+            // A line that crosses the page in horizontal runs with short 45° jogs.
+            step(pick(1, 3));
+            for (let s = 0; s < 9 && x > -grid * 2 && x < width + grid * 2; s++) {
+              if (dir % 2) { dir = fromLeft ? 0 : 4; step(pick(2, 6)); }
+              else { dir = (dir + (random() < .5 ? 1 : 7)) % 8; step(pick(1, 2)); }
+            }
+          } else {
+            // A margin line: enters from the edge, runs vertically, then heads back out or a little further in.
+            step(pick(1, 2));
+            dir = (dir + turn) % 8; step(pick(1, 2));
+            dir = (dir + turn) % 8; step(pick(2, 5));
+            const back = random() < .5;
+            dir = (dir + (back ? turn : 8 - turn)) % 8; step(pick(1, 2));
+            dir = (dir + (back ? turn : 8 - turn)) % 8; step(pick(1, 3));
+          }
+          routes.push(buildRoute(points, random, random() < .3));
+        }
+        return routes;
+      };
+      const trace = (route, from, to) => {
+        const { pts, cum } = route;
+        ctx.beginPath();
+        pointAt(route, from);
+        project(out.x, out.y);
+        ctx.moveTo(out.x, out.y);
+        for (let i = 0; i < cum.length; i++) {
+          if (cum[i] <= from) continue;
+          if (cum[i] >= to) break;
+          project(pts[i * 2], pts[i * 2 + 1]);
+          ctx.lineTo(out.x, out.y);
+        }
+        pointAt(route, to);
+        project(out.x, out.y);
+        ctx.lineTo(out.x, out.y);
+      };
+      const glowAt = (route, s, strength) => {
+        pointAt(route, s);
+        project(out.x, out.y);
+        const x = out.x, y = out.y;
+        if (x < -20 || x > width + 20 || y < -20 || y > height + 20) return;
+        const halo = ctx.createRadialGradient(x, y, 0, x, y, 16);
+        halo.addColorStop(0, rgba(palette.glow, .5 * strength));
+        halo.addColorStop(1, rgba(palette.glow, 0));
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(x, y, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = rgba(palette.glow, strength);
+        ctx.beginPath();
+        ctx.arc(x, y, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      const drawSignal = (signal) => {
+        const { route } = signal;
+        const head = Math.max(0, Math.min(route.length, signal.s));
+        const reach = Math.min(signal.tail, Math.abs(signal.s - signal.from));
+        const tail = Math.max(0, Math.min(route.length, signal.s - signal.dir * reach));
+        const fade = Math.min(1, signal.age / .4);
+        if (Math.abs(head - tail) > 1) {
+          pointAt(route, tail);
+          project(out.x, out.y);
+          const tx = out.x, ty = out.y;
+          pointAt(route, head);
+          project(out.x, out.y);
+          const trail = ctx.createLinearGradient(tx, ty, out.x, out.y);
+          trail.addColorStop(0, rgba(palette.glow, 0));
+          trail.addColorStop(1, rgba(palette.glow, .85 * fade));
+          trace(route, Math.min(head, tail), Math.max(head, tail));
+          ctx.strokeStyle = trail;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+        if (signal.s > 0 && signal.s < route.length) glowAt(route, signal.s, fade);
+      };
+      // Text blocks erase most of the map beneath them with a soft, stepped edge.
+      const hush = (scroll) => {
+        const shift = heroShift(scroll) - quietShift;
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = palette.hush;
+        quiet.forEach((box) => {
+          const top = box.y - scroll + (box.hero ? shift : 0);
+          if (top > height + 60 || top + box.h < -60) return;
+          for (let k = 4; k >= 0; k--) {
+            const pad = 6 + k * 10;
+            ctx.beginPath();
+            if (rounded) ctx.roundRect(box.x - pad, top - pad, box.w + pad * 2, box.h + pad * 2, pad + 6);
+            else ctx.rect(box.x - pad, top - pad, box.w + pad * 2, box.h + pad * 2);
+            ctx.fill();
+          }
+        });
+        ctx.globalCompositeOperation = "source-over";
+      };
+      const draw = (still) => {
+        const scroll = window.scrollY;
+        offset = still ? 0 : scroll * parallax;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.clearRect(0, 0, width, height);
+        const firstBand = Math.floor((offset - 600) / BAND), lastBand = Math.floor((offset + height + 600) / BAND);
+        for (let i = firstBand; i <= lastBand; i++) if (!bands.has(i)) bands.set(i, buildBand(i));
+        onScreen = [];
+        for (let i = firstBand; i <= lastBand; i++) bands.get(i).forEach((route) => {
+          if (route.maxY - offset > -24 && route.minY - offset < height + 24 && route.maxX > -24 && route.minX < width + 24) onScreen.push(route);
+        });
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        onScreen.forEach((route) => {
+          trace(route, 0, route.length);
+          ctx.strokeStyle = route.copper ? palette.copper : palette.line;
+          ctx.lineWidth = route.copper ? 1.25 : 1;
+          ctx.stroke();
+        });
+        onScreen.forEach((route) => route.stations.forEach((station) => {
+          project(station.x, station.y);
+          if (out.y < -10 || out.y > height + 10 || out.x < -10 || out.x > width + 10) return;
+          const color = route.copper ? palette.copper : palette.station;
+          ctx.beginPath();
+          ctx.arc(out.x, out.y, station.terminal ? 2.4 : 3.4, 0, Math.PI * 2);
+          if (station.terminal) {
+            ctx.fillStyle = color;
+            ctx.fill();
+          } else {
+            ctx.fillStyle = palette.bgFill;
+            ctx.fill();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          }
+        }));
+        ctx.globalCompositeOperation = palette.blend;
+        if (!still && pointer.energy > .02) {
+          const glow = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, REACH);
+          glow.addColorStop(0, rgba(palette.hot, .9 * pointer.energy));
+          glow.addColorStop(1, rgba(palette.hot, 0));
+          ctx.strokeStyle = glow;
+          ctx.lineWidth = 1.5;
+          onScreen.forEach((route) => {
+            if (route.maxX < pointer.x - REACH || route.minX > pointer.x + REACH || route.maxY - offset < pointer.y - REACH || route.minY - offset > pointer.y + REACH) return;
+            trace(route, 0, route.length);
+            ctx.stroke();
+          });
+        }
+        if (still) onScreen.slice(0, 3).forEach((route, i) => glowAt(route, route.length * (.35 + i * .2), .8));
+        else signals.forEach(drawSignal);
+        ctx.lineWidth = 1;
+        pings.forEach((ping) => {
+          const t = ping.t / .9;
+          project(ping.x, ping.y);
+          ctx.strokeStyle = rgba(palette.glow, .55 * (1 - t));
+          ctx.beginPath();
+          ctx.arc(out.x, out.y, 3.5 + 13 * t, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        ctx.lineWidth = 1.2;
+        pulses.forEach((pulse) => {
+          const t = pulse.t / .9;
+          ctx.strokeStyle = rgba(palette.hot, .5 * (1 - t));
+          ctx.beginPath();
+          ctx.arc(pulse.x, pulse.y, 8 + 84 * (1 - (1 - t) ** 3), 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        hush(scroll);
+      };
+      const spawn = (route, s, dir) => signals.push({ route, s, prev: s, from: s, age: 0, dir, speed: 70 + Math.random() * 40, tail: 70 + Math.random() * 40 });
+      const inView = (route, s, pad) => {
+        pointAt(route, s);
+        const y = out.y - offset;
+        return out.x > -pad && out.x < width + pad && y > -pad && y < height + pad;
+      };
+      // Idle signals start somewhere visible, preferring paths that are not hushed under text.
+      const spawnIdle = () => {
+        const scroll = window.scrollY, shift = heroShift(scroll) - quietShift;
+        const open = [], any = [];
+        onScreen.forEach((route) => {
+          for (let i = 0; i < route.cum.length; i += 3) {
+            const x = route.pts[i * 2], y = route.pts[i * 2 + 1] - offset;
+            if (x < 12 || x > width - 12 || y < height * .08 || y > height * .92) continue;
+            any.push(route, route.cum[i]);
+            const hushed = quiet.some((box) => {
+              const top = box.y - scroll + (box.hero ? shift : 0);
+              return x > box.x - 16 && x < box.x + box.w + 16 && y > top - 16 && y < top + box.h + 16;
+            });
+            if (!hushed) open.push(route, route.cum[i]);
+          }
+        });
+        const pool = open.length ? open : any;
+        if (!pool.length) return;
+        const k = Math.floor(Math.random() * pool.length / 2) * 2;
+        spawn(pool[k], pool[k + 1], Math.random() < .5 ? 1 : -1);
+      };
+      const spawnNear = (x, y) => {
+        let best = null, bestS = 0, bestD = 180 * 180;
+        onScreen.forEach((route) => {
+          for (let i = 0; i < route.cum.length; i++) {
+            const dx = route.pts[i * 2] - x, dy = route.pts[i * 2 + 1] - offset - y, d = dx * dx + dy * dy;
+            if (d < bestD) { best = route; bestS = route.cum[i]; bestD = d; }
+          }
+        });
+        if (!best) return;
+        if (signals.length > (compact ? 2 : 3)) signals.shift();
+        spawn(best, bestS, Math.random() < .5 ? 1 : -1);
+      };
+      const update = (dt, now) => {
+        if (pointer.seen) {
+          const k = 1 - Math.exp(-dt * 14);
+          pointer.x += (pointer.tx - pointer.x) * k;
+          pointer.y += (pointer.ty - pointer.y) * k;
+        }
+        pointer.energy *= Math.exp(-dt * 1.6);
+        const had = signals.length;
+        signals = signals.filter((signal) => {
+          signal.prev = signal.s;
+          signal.s += signal.dir * signal.speed * dt;
+          signal.age += dt;
+          signal.route.stations.forEach((station) => {
+            if ((signal.prev - station.s) * (signal.s - station.s) < 0) pings.push({ x: station.x, y: station.y, t: 0 });
+          });
+          if (signal.age > .5 && !inView(signal.route, signal.s, 30) && !inView(signal.route, signal.s - signal.dir * signal.tail, 30)) return false;
+          return signal.s > -signal.tail && signal.s < signal.route.length + signal.tail;
+        });
+        pings = pings.filter((ping) => (ping.t += dt) < .9);
+        pulses = pulses.filter((pulse) => (pulse.t += dt) < .9);
+        if (had && !signals.length) nextSignal = Math.min(nextSignal, now + 350 + Math.random() * 600);
+        if (now >= nextSignal) {
+          if (signals.length < (compact ? 2 : 3)) spawnIdle();
+          nextSignal = now + 1600 + Math.random() * 2200;
+        }
+      };
+      const tick = (now) => {
+        frame = requestAnimationFrame(tick);
+        if (compact && last && now - last < 30) return;
+        const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
+        last = now;
+        update(dt, now);
+        draw(false);
+      };
+      const start = () => {
+        if (frame || reduceMotion.matches || document.hidden) return;
+        last = 0;
+        frame = requestAnimationFrame(tick);
+      };
+      const stop = () => {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      };
+      const paintStill = () => {
+        stillQueued = false;
+        signals = [];
+        pings = [];
+        pulses = [];
+        pointer.energy = 0;
+        draw(true);
+      };
+      const queueStill = () => {
+        if (stillQueued || !reduceMotion.matches) return;
+        stillQueued = true;
+        requestAnimationFrame(paintStill);
+      };
+      const measureQuiet = () => {
+        const scroll = window.scrollY;
+        heroHeight = hero.offsetHeight || 1;
+        quietShift = heroShift(scroll);
+        quiet = [...document.querySelectorAll(quietSelector)].map((el) => {
+          const box = el.getBoundingClientRect();
+          return { x: box.left, y: box.top + scroll, w: box.width, h: box.height, hero: hero.contains(el) };
+        }).filter((box) => box.w > 0 && box.h > 0);
+        queueStill();
+      };
+      const resize = () => {
+        const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
+        const nextCompact = coarse.matches || w < 700;
+        if (Math.round(w) !== Math.round(width) || nextCompact !== compact) {
+          bands = new Map();
+          signals = [];
+          pings = [];
+        }
+        width = w;
+        height = h;
+        compact = nextCompact;
+        grid = compact ? 48 : 56;
+        parallax = compact ? .06 : .1;
+        dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2);
+        const pixelWidth = Math.round(w * dpr), pixelHeight = Math.round(h * dpr);
+        if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+          canvas.width = pixelWidth;
+          canvas.height = pixelHeight;
+        }
+        measureQuiet();
+        if (reduceMotion.matches) paintStill();
+        else if (!frame) draw(false);
+      };
+      window.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "touch" || reduceMotion.matches) return;
+        if (!pointer.seen) {
+          pointer.x = pointer.tx = event.clientX;
+          pointer.y = pointer.ty = event.clientY;
+          pointer.seen = true;
+        }
+        const moved = Math.hypot(event.clientX - pointer.tx, event.clientY - pointer.ty);
+        pointer.tx = event.clientX;
+        pointer.ty = event.clientY;
+        pointer.energy = Math.min(1, pointer.energy + Math.min(moved, 60) * .012);
+      }, { passive: true });
+      // Touch and pen get a short local pulse. The listener is passive, so taps and scrolling behave as usual.
+      window.addEventListener("pointerdown", (event) => {
+        if (event.pointerType === "mouse" || reduceMotion.matches) return;
+        pointer.x = pointer.tx = event.clientX;
+        pointer.y = pointer.ty = event.clientY;
+        pointer.seen = true;
+        pointer.energy = 1;
+        pulses.push({ x: event.clientX, y: event.clientY, t: 0 });
+        spawnNear(event.clientX, event.clientY);
+      }, { passive: true });
+      window.addEventListener("scroll", queueStill, { passive: true });
+      window.addEventListener("resize", resize);
+      coarse.addEventListener("change", resize);
+      if ("ResizeObserver" in window) new ResizeObserver(measureQuiet).observe(document.body);
+      if (document.fonts) document.fonts.ready.then(measureQuiet);
+      setTimeout(measureQuiet, 2200);
+      new MutationObserver(() => {
+        readPalette();
+        queueStill();
+      }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) stop();
+        else start();
+      });
+      reduceMotion.addEventListener("change", () => {
+        if (reduceMotion.matches) {
+          stop();
+          paintStill();
+        } else {
+          start();
+        }
+      });
+      readPalette();
+      resize();
+      nextSignal = performance.now() + 500;
+      start();
+    };
+    initSignalMap();
     if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const items = document.querySelectorAll(".reveal");
       const observer = new IntersectionObserver((entries) => {
