@@ -888,21 +888,29 @@
       });
     }
     // Skill tiles are 2D capsules (a segment plus a radius) simulated with sequential impulses.
+    // The solver always advances in fixed 1/240 s steps and frames draw an interpolated pose, so uneven frame times
+    // (a busy machine, the background canvas, high-refresh screens) cannot change contact impulses or make stacks tremble.
     const initTiles = () => {
-      const GRAVITY = 2300, SUBSTEPS = 4, ITERATIONS = 8, FRICTION = .55, RESTITUTION = .25, SLOP = .6, BAUMGARTE = .25, MAX_BIAS = 500, MAX_SPEED = 3000;
+      const GRAVITY = 2300, STEP = 1 / 240, MAX_STEPS = 8, ITERATIONS = 8, FRICTION = .55, RESTITUTION = .25, SLOP = .6, BAUMGARTE = .25, MAX_BIAS = 500, MAX_SPEED = 3000;
       const world = { im: 0, iI: 0, x: 0, y: 0, vx: 0, vy: 0, w: 0 };
       const cursor = { im: 0, iI: 0, x: 0, y: 0, vx: 0, vy: 0, w: 0, r: 20, active: false, near: false, seen: 0 };
-      const bodies = [...tilesList.children].map((el, id) => ({ id, el, x: 0, y: 0, a: 0, flip: 0, vx: 0, vy: 0, w: 0, hidden: true }));
+      const bodies = [...tilesList.children].map((el, id) => ({ id, el, x: 0, y: 0, a: 0, ox: 0, oy: 0, oa: 0, flip: 0, vx: 0, vy: 0, w: 0, hidden: true }));
       const contacts = [];
       let active = [];
       let warm = new Map();
-      let width = 0, height = 0, stepSize = 1 / 240, spawnOrder = 0;
-      let started = false, running = false, visible = true, calm = 0, last = 0;
+      let width = 0, height = 0, spawnOrder = 0;
+      let started = false, running = false, visible = true, calm = 0, last = 0, lag = 0;
       let pending = null, grab = null, suppressClick = false;
       let qx = 0, qy = 0;
       tilesList.classList.add("is-live");
       hero.classList.add("tiles-live");
 
+      // Teleports (spawning, resizing) must not be interpolated from the old pose.
+      const anchor = (body) => {
+        body.ox = body.x;
+        body.oy = body.y;
+        body.oa = body.a;
+      };
       const spawn = (body) => {
         const order = spawnOrder++;
         body.x = 20 + body.ext + Math.random() * Math.max(1, width - 2 * body.ext - 40);
@@ -911,6 +919,7 @@
         body.vx = (Math.random() - .5) * 120;
         body.vy = 0;
         body.w = (Math.random() - .5) * 2;
+        anchor(body);
       };
       const measure = () => {
         const nextWidth = tilesList.clientWidth;
@@ -937,6 +946,7 @@
           } else {
             body.x = width > body.ext * 2 ? Math.min(width - body.ext, Math.max(body.ext, body.x * scale)) : width / 2;
             body.y = Math.min(height - body.r, body.y);
+            anchor(body);
           }
         });
         active = bodies.filter((body) => !body.hidden);
@@ -970,7 +980,7 @@
         const rnA = rax * ny - ray * nx, rnB = rbx * ny - rby * nx;
         const rtA = rax * ty - ray * tx, rtB = rbx * ty - rby * tx;
         const vn = ((A.vx - A.w * ray) - (B.vx - B.w * rby)) * nx + ((A.vy + A.w * rax) - (B.vy + B.w * rbx)) * ny;
-        let bias = Math.min(MAX_BIAS, BAUMGARTE / stepSize * Math.max(0, depth - SLOP));
+        let bias = Math.min(MAX_BIAS, BAUMGARTE / STEP * Math.max(0, depth - SLOP));
         if (vn < -140) bias = Math.max(bias, -RESTITUTION * vn);
         const previous = warm.get(key);
         const contact = {
@@ -1039,7 +1049,7 @@
         if (!grab) return;
         const body = grab.body, cos = Math.cos(body.a), sin = Math.sin(body.a);
         const omega = 2 * Math.PI * 5, damping = 2 * body.m * .7 * omega, stiffness = body.m * omega * omega;
-        const gamma = 1 / (stepSize * (damping + stepSize * stiffness));
+        const gamma = 1 / (STEP * (damping + STEP * stiffness));
         grab.rx = cos * grab.lx - sin * grab.ly;
         grab.ry = sin * grab.lx + cos * grab.ly;
         grab.gamma = gamma;
@@ -1048,10 +1058,10 @@
         grab.m11 = det * k22;
         grab.m12 = -det * k12;
         grab.m22 = det * k11;
-        const bias = stepSize * stiffness * gamma;
+        const bias = STEP * stiffness * gamma;
         grab.cx = (body.x + grab.rx - grab.tx) * bias;
         grab.cy = (body.y + grab.ry - grab.ty) * bias;
-        grab.maxImpulse = 40 * body.m * GRAVITY * stepSize;
+        grab.maxImpulse = 40 * body.m * GRAVITY * STEP;
         body.w *= .98;
         body.vx += body.im * grab.ix;
         body.vy += body.im * grab.iy;
@@ -1094,49 +1104,49 @@
         lambda = contact.accN - oldN;
         applyImpulse(contact, lambda * contact.nx, lambda * contact.ny);
       };
-      const step = (dt) => {
-        stepSize = dt / SUBSTEPS;
+      const step = () => {
         const cursorSolid = cursor.active && !grab && !pending && Math.hypot(cursor.vx, cursor.vy) > 350;
-        for (let sub = 0; sub < SUBSTEPS; sub++) {
-          active.forEach((body) => {
-            body.vy += GRAVITY * stepSize;
-            body.w *= 1 / (1 + stepSize * 1.2);
-            updateEnds(body);
-          });
-          contacts.length = 0;
-          for (let i = 0; i < active.length; i++) {
-            const A = active[i];
-            collideBounds(A);
-            if (cursorSolid) collideCursor(A);
-            for (let j = i + 1; j < active.length; j++) {
-              const B = active[j];
-              if (Math.abs(A.x - B.x) < A.ext + B.ext && Math.abs(A.y - B.y) < A.ext + B.ext) collidePair(A, B);
-            }
+        active.forEach((body) => {
+          anchor(body);
+          body.vy += GRAVITY * STEP;
+          body.w *= 1 / (1 + STEP * 1.2);
+          updateEnds(body);
+        });
+        contacts.length = 0;
+        for (let i = 0; i < active.length; i++) {
+          const A = active[i];
+          collideBounds(A);
+          if (cursorSolid) collideCursor(A);
+          for (let j = i + 1; j < active.length; j++) {
+            const B = active[j];
+            if (Math.abs(A.x - B.x) < A.ext + B.ext && Math.abs(A.y - B.y) < A.ext + B.ext) collidePair(A, B);
           }
-          prepareGrab();
-          for (let iteration = 0; iteration < ITERATIONS; iteration++) {
-            solveGrab();
-            contacts.forEach(solveContact);
-          }
-          warm = new Map(contacts.map((contact) => [contact.key, contact]));
-          active.forEach((body) => {
-            const speed = Math.hypot(body.vx, body.vy);
-            if (speed > MAX_SPEED) {
-              body.vx *= MAX_SPEED / speed;
-              body.vy *= MAX_SPEED / speed;
-            }
-            body.x += body.vx * stepSize;
-            body.y += body.vy * stepSize;
-            body.a += body.w * stepSize;
-          });
         }
+        prepareGrab();
+        for (let iteration = 0; iteration < ITERATIONS; iteration++) {
+          solveGrab();
+          contacts.forEach(solveContact);
+        }
+        warm = new Map(contacts.map((contact) => [contact.key, contact]));
+        active.forEach((body) => {
+          const speed = Math.hypot(body.vx, body.vy);
+          if (speed > MAX_SPEED) {
+            body.vx *= MAX_SPEED / speed;
+            body.vy *= MAX_SPEED / speed;
+          }
+          body.x += body.vx * STEP;
+          body.y += body.vy * STEP;
+          body.a += body.w * STEP;
+        });
       };
       // Capsules are symmetric under a half turn, so labels are drawn the right way up without changing the physics.
-      const render = () => {
+      // blend is how far the frame falls between the previous and the latest fixed step.
+      const render = (blend = 1) => {
         active.forEach((body) => {
-          if (Math.cos(body.a + body.flip) < -.17) body.flip = body.flip ? 0 : Math.PI;
-          const angle = body.a + body.flip;
-          body.el.style.transform = `translate3d(${(body.x - body.bw / 2).toFixed(2)}px, ${(body.y - body.bh / 2).toFixed(2)}px, 0) rotate(${angle.toFixed(4)}rad)`;
+          const x = body.ox + (body.x - body.ox) * blend, y = body.oy + (body.y - body.oy) * blend, a = body.oa + (body.a - body.oa) * blend;
+          if (Math.cos(a + body.flip) < -.17) body.flip = body.flip ? 0 : Math.PI;
+          const angle = a + body.flip;
+          body.el.style.transform = `translate3d(${(x - body.bw / 2).toFixed(2)}px, ${(y - body.bh / 2).toFixed(2)}px, 0) rotate(${angle.toFixed(4)}rad)`;
           if (!(Math.abs(angle - body.lit) < .01)) {
             body.lit = angle;
             body.el.style.setProperty("--tilt", `${angle.toFixed(3)}rad`);
@@ -1146,18 +1156,27 @@
         });
       };
       const tick = (now) => {
-        const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000 || 1 / 60));
+        const elapsed = Math.min(MAX_STEPS * STEP, Math.max(0, (now - last) / 1000));
         last = now;
         if (cursor.active && now - cursor.seen > 140) {
           cursor.active = false;
           cursor.vx = cursor.vy = 0;
         }
-        step(dt);
-        render();
+        lag += elapsed;
+        while (lag >= STEP) {
+          step();
+          lag -= STEP;
+        }
+        render(lag / STEP);
         const restless = active.some((body) => body.vx * body.vx + body.vy * body.vy > 64 || Math.abs(body.w) > .12 || body.y < -body.r);
-        calm = restless || grab || (cursor.active && cursor.near) ? 0 : calm + dt;
+        calm = restless || grab || (cursor.active && cursor.near) ? 0 : calm + elapsed;
         if (calm > .8) {
-          active.forEach((body) => { body.vx = body.vy = body.w = 0; });
+          active.forEach((body) => {
+            body.vx = body.vy = body.w = 0;
+            anchor(body);
+          });
+          lag = 0;
+          render();
           running = false;
           return;
         }
@@ -1857,7 +1876,9 @@
       };
       const tick = (now) => {
         frame = requestAnimationFrame(tick);
-        if (compact && last && now - last < 30) return;
+        // Ambient motion reads the same at ~60 fps; skipping alternate frames on high-refresh screens halves the
+        // canvas and backdrop re-blur work that otherwise competes with the hero tiles. Phones stay near 30 fps.
+        if (last && now - last < (compact ? 30 : 10)) return;
         const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
         last = now;
         update(dt, now);
