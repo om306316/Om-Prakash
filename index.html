@@ -888,21 +888,29 @@
       });
     }
     // Skill tiles are 2D capsules (a segment plus a radius) simulated with sequential impulses.
+    // The solver always advances in fixed 1/240 s steps and frames draw an interpolated pose, so uneven frame times
+    // (a busy machine, the background canvas, high-refresh screens) cannot change contact impulses or make stacks tremble.
     const initTiles = () => {
-      const GRAVITY = 2300, SUBSTEPS = 4, ITERATIONS = 8, FRICTION = .55, RESTITUTION = .25, SLOP = .6, BAUMGARTE = .25, MAX_BIAS = 500, MAX_SPEED = 3000;
+      const GRAVITY = 2300, STEP = 1 / 240, MAX_STEPS = 8, ITERATIONS = 8, FRICTION = .55, RESTITUTION = .25, SLOP = .6, BAUMGARTE = .25, MAX_BIAS = 500, MAX_SPEED = 3000;
       const world = { im: 0, iI: 0, x: 0, y: 0, vx: 0, vy: 0, w: 0 };
       const cursor = { im: 0, iI: 0, x: 0, y: 0, vx: 0, vy: 0, w: 0, r: 20, active: false, near: false, seen: 0 };
-      const bodies = [...tilesList.children].map((el, id) => ({ id, el, x: 0, y: 0, a: 0, flip: 0, vx: 0, vy: 0, w: 0, hidden: true }));
+      const bodies = [...tilesList.children].map((el, id) => ({ id, el, x: 0, y: 0, a: 0, ox: 0, oy: 0, oa: 0, flip: 0, vx: 0, vy: 0, w: 0, hidden: true }));
       const contacts = [];
       let active = [];
       let warm = new Map();
-      let width = 0, height = 0, stepSize = 1 / 240, spawnOrder = 0;
-      let started = false, running = false, visible = true, calm = 0, last = 0;
+      let width = 0, height = 0, spawnOrder = 0;
+      let started = false, running = false, visible = true, calm = 0, last = 0, lag = 0;
       let pending = null, grab = null, suppressClick = false;
       let qx = 0, qy = 0;
       tilesList.classList.add("is-live");
       hero.classList.add("tiles-live");
 
+      // Teleports (spawning, resizing) must not be interpolated from the old pose.
+      const anchor = (body) => {
+        body.ox = body.x;
+        body.oy = body.y;
+        body.oa = body.a;
+      };
       const spawn = (body) => {
         const order = spawnOrder++;
         body.x = 20 + body.ext + Math.random() * Math.max(1, width - 2 * body.ext - 40);
@@ -911,6 +919,7 @@
         body.vx = (Math.random() - .5) * 120;
         body.vy = 0;
         body.w = (Math.random() - .5) * 2;
+        anchor(body);
       };
       const measure = () => {
         const nextWidth = tilesList.clientWidth;
@@ -937,6 +946,7 @@
           } else {
             body.x = width > body.ext * 2 ? Math.min(width - body.ext, Math.max(body.ext, body.x * scale)) : width / 2;
             body.y = Math.min(height - body.r, body.y);
+            anchor(body);
           }
         });
         active = bodies.filter((body) => !body.hidden);
@@ -970,7 +980,7 @@
         const rnA = rax * ny - ray * nx, rnB = rbx * ny - rby * nx;
         const rtA = rax * ty - ray * tx, rtB = rbx * ty - rby * tx;
         const vn = ((A.vx - A.w * ray) - (B.vx - B.w * rby)) * nx + ((A.vy + A.w * rax) - (B.vy + B.w * rbx)) * ny;
-        let bias = Math.min(MAX_BIAS, BAUMGARTE / stepSize * Math.max(0, depth - SLOP));
+        let bias = Math.min(MAX_BIAS, BAUMGARTE / STEP * Math.max(0, depth - SLOP));
         if (vn < -140) bias = Math.max(bias, -RESTITUTION * vn);
         const previous = warm.get(key);
         const contact = {
@@ -1039,7 +1049,7 @@
         if (!grab) return;
         const body = grab.body, cos = Math.cos(body.a), sin = Math.sin(body.a);
         const omega = 2 * Math.PI * 5, damping = 2 * body.m * .7 * omega, stiffness = body.m * omega * omega;
-        const gamma = 1 / (stepSize * (damping + stepSize * stiffness));
+        const gamma = 1 / (STEP * (damping + STEP * stiffness));
         grab.rx = cos * grab.lx - sin * grab.ly;
         grab.ry = sin * grab.lx + cos * grab.ly;
         grab.gamma = gamma;
@@ -1048,10 +1058,10 @@
         grab.m11 = det * k22;
         grab.m12 = -det * k12;
         grab.m22 = det * k11;
-        const bias = stepSize * stiffness * gamma;
+        const bias = STEP * stiffness * gamma;
         grab.cx = (body.x + grab.rx - grab.tx) * bias;
         grab.cy = (body.y + grab.ry - grab.ty) * bias;
-        grab.maxImpulse = 40 * body.m * GRAVITY * stepSize;
+        grab.maxImpulse = 40 * body.m * GRAVITY * STEP;
         body.w *= .98;
         body.vx += body.im * grab.ix;
         body.vy += body.im * grab.iy;
@@ -1094,49 +1104,49 @@
         lambda = contact.accN - oldN;
         applyImpulse(contact, lambda * contact.nx, lambda * contact.ny);
       };
-      const step = (dt) => {
-        stepSize = dt / SUBSTEPS;
+      const step = () => {
         const cursorSolid = cursor.active && !grab && !pending && Math.hypot(cursor.vx, cursor.vy) > 350;
-        for (let sub = 0; sub < SUBSTEPS; sub++) {
-          active.forEach((body) => {
-            body.vy += GRAVITY * stepSize;
-            body.w *= 1 / (1 + stepSize * 1.2);
-            updateEnds(body);
-          });
-          contacts.length = 0;
-          for (let i = 0; i < active.length; i++) {
-            const A = active[i];
-            collideBounds(A);
-            if (cursorSolid) collideCursor(A);
-            for (let j = i + 1; j < active.length; j++) {
-              const B = active[j];
-              if (Math.abs(A.x - B.x) < A.ext + B.ext && Math.abs(A.y - B.y) < A.ext + B.ext) collidePair(A, B);
-            }
+        active.forEach((body) => {
+          anchor(body);
+          body.vy += GRAVITY * STEP;
+          body.w *= 1 / (1 + STEP * 1.2);
+          updateEnds(body);
+        });
+        contacts.length = 0;
+        for (let i = 0; i < active.length; i++) {
+          const A = active[i];
+          collideBounds(A);
+          if (cursorSolid) collideCursor(A);
+          for (let j = i + 1; j < active.length; j++) {
+            const B = active[j];
+            if (Math.abs(A.x - B.x) < A.ext + B.ext && Math.abs(A.y - B.y) < A.ext + B.ext) collidePair(A, B);
           }
-          prepareGrab();
-          for (let iteration = 0; iteration < ITERATIONS; iteration++) {
-            solveGrab();
-            contacts.forEach(solveContact);
-          }
-          warm = new Map(contacts.map((contact) => [contact.key, contact]));
-          active.forEach((body) => {
-            const speed = Math.hypot(body.vx, body.vy);
-            if (speed > MAX_SPEED) {
-              body.vx *= MAX_SPEED / speed;
-              body.vy *= MAX_SPEED / speed;
-            }
-            body.x += body.vx * stepSize;
-            body.y += body.vy * stepSize;
-            body.a += body.w * stepSize;
-          });
         }
+        prepareGrab();
+        for (let iteration = 0; iteration < ITERATIONS; iteration++) {
+          solveGrab();
+          contacts.forEach(solveContact);
+        }
+        warm = new Map(contacts.map((contact) => [contact.key, contact]));
+        active.forEach((body) => {
+          const speed = Math.hypot(body.vx, body.vy);
+          if (speed > MAX_SPEED) {
+            body.vx *= MAX_SPEED / speed;
+            body.vy *= MAX_SPEED / speed;
+          }
+          body.x += body.vx * STEP;
+          body.y += body.vy * STEP;
+          body.a += body.w * STEP;
+        });
       };
       // Capsules are symmetric under a half turn, so labels are drawn the right way up without changing the physics.
-      const render = () => {
+      // blend is how far the frame falls between the previous and the latest fixed step.
+      const render = (blend = 1) => {
         active.forEach((body) => {
-          if (Math.cos(body.a + body.flip) < -.17) body.flip = body.flip ? 0 : Math.PI;
-          const angle = body.a + body.flip;
-          body.el.style.transform = `translate3d(${(body.x - body.bw / 2).toFixed(2)}px, ${(body.y - body.bh / 2).toFixed(2)}px, 0) rotate(${angle.toFixed(4)}rad)`;
+          const x = body.ox + (body.x - body.ox) * blend, y = body.oy + (body.y - body.oy) * blend, a = body.oa + (body.a - body.oa) * blend;
+          if (Math.cos(a + body.flip) < -.17) body.flip = body.flip ? 0 : Math.PI;
+          const angle = a + body.flip;
+          body.el.style.transform = `translate3d(${(x - body.bw / 2).toFixed(2)}px, ${(y - body.bh / 2).toFixed(2)}px, 0) rotate(${angle.toFixed(4)}rad)`;
           if (!(Math.abs(angle - body.lit) < .01)) {
             body.lit = angle;
             body.el.style.setProperty("--tilt", `${angle.toFixed(3)}rad`);
@@ -1146,18 +1156,27 @@
         });
       };
       const tick = (now) => {
-        const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000 || 1 / 60));
+        const elapsed = Math.min(MAX_STEPS * STEP, Math.max(0, (now - last) / 1000));
         last = now;
         if (cursor.active && now - cursor.seen > 140) {
           cursor.active = false;
           cursor.vx = cursor.vy = 0;
         }
-        step(dt);
-        render();
+        lag += elapsed;
+        while (lag >= STEP) {
+          step();
+          lag -= STEP;
+        }
+        render(lag / STEP);
         const restless = active.some((body) => body.vx * body.vx + body.vy * body.vy > 64 || Math.abs(body.w) > .12 || body.y < -body.r);
-        calm = restless || grab || (cursor.active && cursor.near) ? 0 : calm + dt;
+        calm = restless || grab || (cursor.active && cursor.near) ? 0 : calm + elapsed;
         if (calm > .8) {
-          active.forEach((body) => { body.vx = body.vy = body.w = 0; });
+          active.forEach((body) => {
+            body.vx = body.vy = body.w = 0;
+            anchor(body);
+          });
+          lag = 0;
+          render();
           running = false;
           return;
         }
@@ -1362,14 +1381,14 @@
       const coarse = matchMedia("(pointer: coarse)");
       const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
       const BAND = 640, REACH = 150;
-      const quietSelector = ".hero-greeting, .hero-name, .hero-role, .hero-copy, .actions, .section-head, .about-grid, .skill-list, .education, .contact .eyebrow, .contact h2, .contact p, .footer";
+      const quietSelector = ".hero-greeting, .hero-name, .hero-role, .hero-copy, .actions, .section-head, .about-grid, .project-body, .project-art, .skill-list, .education, .contact .eyebrow, .contact h2, .contact p, .footer";
       const rounded = typeof ctx.roundRect === "function";
       const out = { x: 0, y: 0 };
       const pointer = { x: 0, y: 0, tx: 0, ty: 0, energy: 0, seen: false };
       let width = 0, height = 0, dpr = 1, grid = 56, compact = false, parallax = .1, offset = 0;
-      let bands = new Map(), onScreen = [], quiet = [], quietShift = 0, heroHeight = 1;
+      let bands = new Map(), onScreen = [], quiet = [], milestones = [], quietShift = 0, heroHeight = 1;
       let signals = [], pings = [], pulses = [], palette;
-      let frame = 0, last = 0, nextSignal = 0, stillQueued = false;
+      let particles = [], motionTime = 0, frame = 0, last = 0, nextSignal = 0, stillQueued = false;
       const seeded = (seed) => () => {
         seed = (seed + 0x6d2b79f5) | 0;
         let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -1556,6 +1575,108 @@
         ctx.arc(x, y, 1.9, 0, Math.PI * 2);
         ctx.fill();
       };
+      const seedParticles = () => {
+        const random = seeded(54791 + Math.round(width) * 131 + Math.round(height) * 17);
+        particles = Array.from({ length: compact ? 14 : 32 }, (_, i) => ({
+          x: random() * width,
+          y: random() * height,
+          speed: 3 + random() * 5,
+          drift: 2 + random() * 5,
+          phase: random() * Math.PI * 2,
+          size: .55 + random() * .85,
+          depth: i % 2
+        }));
+      };
+      const drawAtmosphere = (still) => {
+        const dark = root.dataset.theme === "dark", t = still ? 0 : motionTime;
+        const radius = Math.max(150, Math.min(width, height) * .34);
+        const alpha = dark ? .075 : .05;
+        const glows = [
+          { x: width * .09 + Math.sin(t * .14) * width * .024, y: height * .27 + Math.cos(t * .1) * height * .08 },
+          { x: width * .91 + Math.sin(t * .11 + 1.8) * width * .024, y: height * .7 + Math.cos(t * .12 + 1.2) * height * .08 }
+        ];
+        ctx.globalCompositeOperation = "source-over";
+        glows.forEach(({ x, y }) => {
+          const halo = ctx.createRadialGradient(x, y, 0, x, y, radius);
+          halo.addColorStop(0, rgba(palette.hot, alpha));
+          halo.addColorStop(.42, rgba(palette.hot, alpha * .34));
+          halo.addColorStop(1, rgba(palette.hot, 0));
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        if (!still && !compact && pointer.energy > .02) {
+          const r = Math.min(210, width * .2);
+          const spot = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, r);
+          spot.addColorStop(0, rgba(palette.hot, .075 * pointer.energy));
+          spot.addColorStop(1, rgba(palette.hot, 0));
+          ctx.fillStyle = spot;
+          ctx.fillRect(pointer.x - r, pointer.y - r, r * 2, r * 2);
+        }
+        for (let depth = 0; depth < 2; depth++) {
+          ctx.fillStyle = rgba(palette.glow, (dark ? .18 : .12) * (depth ? 1 : .58));
+          ctx.beginPath();
+          particles.forEach((particle) => {
+            if (particle.depth !== depth) return;
+            ctx.moveTo(particle.x + particle.size, particle.y);
+            ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+          });
+          ctx.fill();
+        }
+      };
+      const drawScrollTrace = (scroll, still) => {
+        if (milestones.length < 2) return;
+        const top = Math.min(120, height * .16), bottom = Math.max(top + 80, height * .84);
+        const span = Math.max(1, bottom - top), x = compact ? 8 : 18;
+        const first = milestones[0].top, lastMilestone = milestones[milestones.length - 1].top;
+        const scrollAt = still ? first : scroll + height * .38;
+        const progress = still ? 0 : Math.max(0, Math.min(1, (scrollAt - first) / Math.max(1, lastMilestone - first)));
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = .42;
+        ctx.strokeStyle = palette.copper;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, bottom);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        const activeIndex = still ? 0 : milestones.reduce((active, milestone, i) => scrollAt >= milestone.top ? i : active, -1);
+        milestones.forEach((milestone, i) => {
+          const position = still ? i / (milestones.length - 1) : (milestone.top - first) / Math.max(1, lastMilestone - first);
+          const y = top + position * span;
+          const reached = i <= activeIndex;
+          if (reached && i === activeIndex) {
+            const haloRadius = compact ? 6 : 8;
+            const halo = ctx.createRadialGradient(x, y, 0, x, y, haloRadius);
+            halo.addColorStop(0, rgba(palette.glow, .3));
+            halo.addColorStop(1, rgba(palette.glow, 0));
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(x, y, haloRadius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.beginPath();
+          ctx.arc(x, y, reached ? 2.5 : 1.7, 0, Math.PI * 2);
+          ctx.fillStyle = reached ? rgba(palette.glow, i === activeIndex ? .95 : .56) : palette.copper;
+          ctx.fill();
+        });
+        if (!still && scrollAt >= first - 8) {
+          const y = top + progress * span;
+          const pulseRadius = compact ? 8 : 12;
+          const halo = ctx.createRadialGradient(x, y, 0, x, y, pulseRadius);
+          halo.addColorStop(0, rgba(palette.glow, .42));
+          halo.addColorStop(1, rgba(palette.glow, 0));
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(x, y, pulseRadius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(x, y, 2.7, 0, Math.PI * 2);
+          ctx.fillStyle = rgba(palette.glow, .95);
+          ctx.fill();
+        }
+      };
       const drawSignal = (signal) => {
         const { route } = signal;
         const head = Math.max(0, Math.min(route.length, signal.s));
@@ -1582,10 +1703,11 @@
       const hush = (scroll) => {
         const shift = heroShift(scroll) - quietShift;
         ctx.globalCompositeOperation = "destination-out";
-        ctx.fillStyle = palette.hush;
         quiet.forEach((box) => {
           const top = box.y - scroll + (box.hero ? shift : 0);
           if (top > height + 60 || top + box.h < -60) return;
+          ctx.globalAlpha = box.strong ? .65 : 1;
+          ctx.fillStyle = box.strong ? palette.bgFill : palette.hush;
           for (let k = 4; k >= 0; k--) {
             const pad = 6 + k * 10;
             ctx.beginPath();
@@ -1594,6 +1716,7 @@
             ctx.fill();
           }
         });
+        ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = "source-over";
       };
       const draw = (still) => {
@@ -1601,7 +1724,9 @@
         offset = still ? 0 : scroll * parallax;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
         ctx.clearRect(0, 0, width, height);
+        drawAtmosphere(still);
         const firstBand = Math.floor((offset - 600) / BAND), lastBand = Math.floor((offset + height + 600) / BAND);
         for (let i = firstBand; i <= lastBand; i++) if (!bands.has(i)) bands.set(i, buildBand(i));
         onScreen = [];
@@ -1666,6 +1791,7 @@
           ctx.stroke();
         });
         hush(scroll);
+        drawScrollTrace(scroll, still);
       };
       const spawn = (route, s, dir) => signals.push({ route, s, prev: s, from: s, age: 0, dir, speed: 70 + Math.random() * 40, tail: 70 + Math.random() * 40 });
       const inView = (route, s, pad) => {
@@ -1707,12 +1833,28 @@
         spawn(best, bestS, Math.random() < .5 ? 1 : -1);
       };
       const update = (dt, now) => {
+        motionTime += dt;
         if (pointer.seen) {
           const k = 1 - Math.exp(-dt * 14);
           pointer.x += (pointer.tx - pointer.x) * k;
           pointer.y += (pointer.ty - pointer.y) * k;
         }
         pointer.energy *= Math.exp(-dt * 1.6);
+        particles.forEach((particle) => {
+          particle.y -= particle.speed * dt;
+          particle.x += Math.sin(motionTime * .22 + particle.phase) * particle.drift * dt;
+          if (!compact && pointer.energy > .02) {
+            const dx = pointer.x - particle.x, dy = pointer.y - particle.y, distance = Math.hypot(dx, dy);
+            if (distance > 1 && distance < 180) {
+              const pull = (1 - distance / 180) * pointer.energy * (particle.depth ? 8 : 4);
+              particle.x += dx / distance * pull * dt;
+              particle.y += dy / distance * pull * dt;
+            }
+          }
+          if (particle.y < -8) { particle.y = height + 8; particle.x = Math.random() * width; }
+          if (particle.x < -8) particle.x = width + 8;
+          else if (particle.x > width + 8) particle.x = -8;
+        });
         const had = signals.length;
         signals = signals.filter((signal) => {
           signal.prev = signal.s;
@@ -1734,7 +1876,9 @@
       };
       const tick = (now) => {
         frame = requestAnimationFrame(tick);
-        if (compact && last && now - last < 30) return;
+        // Ambient motion reads the same at ~60 fps; skipping alternate frames on high-refresh screens halves the
+        // canvas and backdrop re-blur work that otherwise competes with the hero tiles. Phones stay near 30 fps.
+        if (last && now - last < (compact ? 30 : 10)) return;
         const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
         last = now;
         update(dt, now);
@@ -1768,14 +1912,19 @@
         quietShift = heroShift(scroll);
         quiet = [...document.querySelectorAll(quietSelector)].map((el) => {
           const box = el.getBoundingClientRect();
-          return { x: box.left, y: box.top + scroll, w: box.width, h: box.height, hero: hero.contains(el) };
+          return { x: box.left, y: box.top + scroll, w: box.width, h: box.height, hero: hero.contains(el), strong: el.matches(".project-body, .project-art") };
         }).filter((box) => box.w > 0 && box.h > 0);
+        milestones = ["about", "experience", "projects", "skills"].map((id) => document.getElementById(id)).filter(Boolean).map((el) => {
+          const box = el.getBoundingClientRect();
+          return { top: box.top + scroll };
+        });
         queueStill();
       };
       const resize = () => {
         const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
         const nextCompact = coarse.matches || w < 700;
-        if (Math.round(w) !== Math.round(width) || nextCompact !== compact) {
+        const changed = Math.round(w) !== Math.round(width) || Math.round(h) !== Math.round(height) || nextCompact !== compact;
+        if (changed) {
           bands = new Map();
           signals = [];
           pings = [];
@@ -1785,6 +1934,7 @@
         compact = nextCompact;
         grid = compact ? 48 : 56;
         parallax = compact ? .06 : .1;
+        if (changed) seedParticles();
         dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2);
         const pixelWidth = Math.round(w * dpr), pixelHeight = Math.round(h * dpr);
         if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
