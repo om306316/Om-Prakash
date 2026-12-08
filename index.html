@@ -372,7 +372,6 @@
     .project .project-note { margin: -6px 0 0; font-size: 12px; }
     .project--flip { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
     .project--flip .project-art { order: -1; }
-    .project.project--text { grid-column: 1 / -1; min-height: 0; }
     .js-motion .project.reveal.visible:nth-child(2) { transition-delay: .12s; }
     .contact h2 { max-width: 1000px; font-size: clamp(54px, 8vw, 106px); font-weight: 800; text-transform: uppercase; }
     .contact { position: relative; }
@@ -651,7 +650,7 @@
             <figcaption>Live site · signed-out view with fresh, empty progress. Sign in with Google to sync across devices.</figcaption>
           </figure>
         </article>
-        <article class="project project--text reveal" aria-labelledby="local-ai-agent-title">
+        <article class="project project--featured reveal" aria-labelledby="local-ai-agent-title">
           <div class="project-body">
             <div class="project-kicker"><span class="project-number mono">03 / LOCAL AI</span></div>
             <h3 id="local-ai-agent-title">Local AI Agent</h3>
@@ -672,6 +671,12 @@
               </div>
             </div>
           </div>
+          <figure class="project-art project-shot">
+            <div class="shot-frame">
+              <img class="shot shot--crop" src="assets/projects/local-ai-agent-adapted-preview.png" width="1151" height="798" loading="lazy" decoding="async" alt="Adapted Local AI Agent desktop preview in dark mode, with left navigation, four starter prompt cards, and a bottom chat composer. Visible branding has been changed for this portfolio.">
+            </div>
+            <figcaption>Adapted preview · Based on a user-provided app screenshot, with visible branding changed to Local AI Agent for this portfolio. Not an unaltered screenshot of the current app.</figcaption>
+          </figure>
         </article>
       </div>
     </section>
