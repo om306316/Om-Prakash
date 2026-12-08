@@ -372,6 +372,7 @@
     .project .project-note { margin: -6px 0 0; font-size: 12px; }
     .project--flip { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
     .project--flip .project-art { order: -1; }
+    .project.project--text { grid-column: 1 / -1; min-height: 0; }
     .js-motion .project.reveal.visible:nth-child(2) { transition-delay: .12s; }
     .contact h2 { max-width: 1000px; font-size: clamp(54px, 8vw, 106px); font-weight: 800; text-transform: uppercase; }
     .contact { position: relative; }
@@ -649,6 +650,28 @@
             </div>
             <figcaption>Live site · signed-out view with fresh, empty progress. Sign in with Google to sync across devices.</figcaption>
           </figure>
+        </article>
+        <article class="project project--text reveal" aria-labelledby="local-ai-agent-title">
+          <div class="project-body">
+            <div class="project-kicker"><span class="project-number mono">03 / LOCAL AI</span></div>
+            <h3 id="local-ai-agent-title">Local AI Agent</h3>
+            <p>A privacy-first desktop AI assistant for Windows, built around models running on your own PC. Chat by typing or using local push-to-talk, with conversations and settings stored on your computer.</p>
+            <ul class="project-features">
+              <li>Local model inference</li>
+              <li>Offline mode by default</li>
+              <li>Local voice input &amp; speech</li>
+              <li>Optional public web search</li>
+              <li>Read-only file context with explicit grants</li>
+              <li>Inspectable, editable local memory</li>
+            </ul>
+            <div class="project-foot">
+              <div class="tags"><span class="tag">Python</span><span class="tag">TypeScript</span><span class="tag">Windows</span><span class="tag">Local AI</span></div>
+              <p class="project-note">Desktop project in active development. Source access is restricted; there is no public web demo or release.</p>
+              <div class="project-links">
+                <a class="project-link project-link--code" href="https://github.com/om306316/AI-Live" target="_blank" rel="noopener noreferrer" title="Private repository: access required"><svg aria-hidden="true"><use href="#github-glyph"></use></svg>GitHub<span class="project-private"><svg aria-hidden="true"><use href="#lock-glyph"></use></svg>Private</span><span class="sr-only"> repository for Local AI Agent, access required (opens in a new tab)</span></a>
+              </div>
+            </div>
+          </div>
         </article>
       </div>
     </section>
